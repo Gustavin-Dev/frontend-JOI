@@ -41,6 +41,8 @@ import { URL_API_SPOTIFY_CONNECT } from '../../config/ambiente';
 
           <a
             [href]="urlApiSpotifyConnect"
+            target="_blank"
+            rel="noopener noreferrer"
             class="group order-3 flex h-[18rem] flex-col border border-emerald-300/30 bg-void/70 p-6 shadow-[0_0_24px_rgba(52,211,153,.08)] backdrop-blur-sm transition hover:border-emerald-300/60 hover:bg-void/85 md:order-2"
           >
             <span class="flex h-14 w-14 items-center justify-center border border-emerald-300/30 bg-emerald-300/5 text-emerald-200" aria-hidden="true">
