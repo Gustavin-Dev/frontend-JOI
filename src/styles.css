@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-noite: #0b132b;
+  --color-void: #0b132b; /* bg-void (confirme no tailwind.config do React) */
+  --color-neon: #a78bfa; /* bg-neon (confirme no tailwind.config do React) */
+  --color-roxo: #6a0dad;
+  --color-magenta: #d800a6;
+  --color-rosa: #ff007f;
+  --color-ciano: #00ffff;
+  --font-display: 'Rajdhani', sans-serif;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Animações do holograma (equivalem às animate-* do React) */
+  --animate-flicker: flicker 5s infinite;
+  --animate-ripple: ripple 3.6s ease-out infinite;
+  --animate-orbit: orbit 24s linear infinite;
+  --animate-orbit-rev: orbit 30s linear infinite reverse;
+  --animate-breathe: breathe 4s ease-in-out infinite alternate;
+  --animate-drift: drift 6s ease-in-out infinite;
+
+  @keyframes flicker {
+    0%,
+    90%,
+    100% {
+      opacity: 1;
+    }
+    92% {
+      opacity: 0.7;
+    }
+    95% {
+      opacity: 0.95;
+    }
+  }
+  @keyframes ripple {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes breathe {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.06);
+    }
+  }
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.2;
+    }
+    50% {
+      transform: translateY(-14px);
+      opacity: 1;
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-sans);
+  background: var(--color-noite);
+}

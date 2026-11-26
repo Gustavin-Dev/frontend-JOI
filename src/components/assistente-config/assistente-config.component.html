@@ -1,0 +1,50 @@
+<section
+  id="configuracao"
+  class="relative z-10 grid min-h-screen grid-cols-2 items-center gap-x-36 px-12"
+>
+  <!-- coluna esquerda vazia: o holograma (fixo) para aqui quando a página rola até esta seção -->
+  <div></div>
+
+  <!-- altura mínima fixa: a barra de progresso não "pula" entre etapas de tamanhos diferentes -->
+  <div class="flex min-h-[30.5rem] w-full flex-col">
+    <!-- barra de progresso: segmentos até a etapa atual ficam violeta -->
+    <div class="flex gap-2.5">
+      @for (i of segmentos; track i) {
+        <div
+          class="h-1 flex-1 transition-colors duration-300"
+          [class]="i <= config.etapaAtual() ? 'bg-neon' : 'bg-[#2b3a4f]'"
+        ></div>
+      }
+    </div>
+
+    @switch (config.etapaAtual()) {
+      @case (0) {
+        <app-etapa-idioma />
+      }
+      @case (1) {
+        <app-etapa-personalidade />
+      }
+      @case (2) {
+        <app-etapa-resumo />
+      }
+    }
+
+    <!-- botões sempre no rodapé do bloco -->
+    <div class="mt-auto flex justify-between pb-8 pt-10">
+      <app-botao-neon
+        rotulo="Voltar"
+        [desabilitado]="config.etapaAtual() === 0"
+        (click)="config.voltar()"
+      />
+      @if (config.etapaAtual() < config.ULTIMA_ETAPA) {
+        <app-botao-neon rotulo="Avançar" (click)="config.avancar()" />
+      } @else {
+        <app-botao-neon
+          [rotulo]="config.estadoCriacao() === 'sucesso' ? 'JOI criada' : 'Criar JOI'"
+          [desabilitado]="config.estadoCriacao() === 'enviando' || config.estadoCriacao() === 'sucesso'"
+          (click)="config.criarJoi()"
+        />
+      }
+    </div>
+  </div>
+</section>
