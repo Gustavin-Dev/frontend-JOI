@@ -5,6 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
+  AprendizadoIrCriarDto,
+  AprendizadoIrRespostaDto,
   DispositivoIrCriarDto,
   DispositivoIrRespostaDto,
 } from '../modelos/dispositivo-ir';
@@ -65,6 +67,50 @@ describe('JoiApiService', () => {
     });
 
     const requisicao = httpTesting.expectOne(`${URL_API}/api/v1/devices/1`);
+    expect(requisicao.request.method).toBe('GET');
+    requisicao.flush(resposta);
+  });
+
+  it('posts the selected action to the device IR learning endpoint', () => {
+    const dados: AprendizadoIrCriarDto = { action: 'turn_on' };
+    const resposta: AprendizadoIrRespostaDto = {
+      sessionId: 'session-123',
+      deviceId: 8,
+      action: 'turn_on',
+      status: 'PENDING',
+      signalId: null,
+      message: 'Solicitação de aprendizado enviada ao ESP32.',
+    };
+
+    service.iniciarAprendizadoIr(8, dados).subscribe((resultado) => {
+      expect(resultado).toEqual(resposta);
+    });
+
+    const requisicao = httpTesting.expectOne(
+      `${URL_API}/api/v1/devices/8/ir-learning`,
+    );
+    expect(requisicao.request.method).toBe('POST');
+    expect(requisicao.request.body).toEqual(dados);
+    requisicao.flush(resposta);
+  });
+
+  it('polls the IR learning session by its session ID', () => {
+    const resposta: AprendizadoIrRespostaDto = {
+      sessionId: 'session-123',
+      deviceId: 8,
+      action: 'turn_on',
+      status: 'LISTENING',
+      signalId: null,
+      message: 'Aguardando sinal IR.',
+    };
+
+    service.consultarAprendizadoIr('session-123').subscribe((resultado) => {
+      expect(resultado).toEqual(resposta);
+    });
+
+    const requisicao = httpTesting.expectOne(
+      `${URL_API}/api/v1/ir-learning/session-123`,
+    );
     expect(requisicao.request.method).toBe('GET');
     requisicao.flush(resposta);
   });

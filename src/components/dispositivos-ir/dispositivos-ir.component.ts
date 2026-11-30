@@ -2,8 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  COMANDOS_AR_CONDICIONADO,
-  ComandoArCondicionadoId,
+  AcaoDispositivoIr,
+  COMANDOS_DISPOSITIVO_IR,
+  ComandoDispositivoIr,
+  EstadoAprendizadoIr,
+  StatusAprendizadoIr,
   TipoDispositivoIr,
   TIPOS_DISPOSITIVO_IR,
 } from '../../modelos/dispositivo-ir';
@@ -64,32 +67,24 @@ import { DispositivosIrService } from '../../services/dispositivos-ir';
                       <p class="font-display text-xl font-semibold">{{ dispositivo.nome }}</p>
                       <p class="mt-1 text-sm text-slate-400">{{ rotuloTipo(dispositivo.tipo) }}</p>
                       <p class="mt-2 text-xs text-slate-500">ID do dispositivo: {{ dispositivo.id }}</p>
-                      @if (dispositivo.tipo === 'ar-condicionado') {
-                        <p class="mt-3 text-xs text-cyan-200">
-                          {{ dispositivo.comandosCadastrados.length }} de {{ comandos.length }} comandos configurados
-                        </p>
-                      }
+                      <p class="mt-3 text-xs text-cyan-200">
+                        {{ dispositivo.comandosCadastrados.length }} de {{ comandosPara(dispositivo.tipo).length }} comandos aprendidos
+                      </p>
                     </div>
                   </div>
-                  @if (dispositivo.tipo === 'ar-condicionado') {
-                    <div class="mt-5 h-1.5 overflow-hidden bg-white/10">
-                      <div
-                        class="h-full bg-gradient-to-r from-cyan-300 to-neon transition-all"
-                        [style.width.%]="dispositivo.comandosCadastrados.length / comandos.length * 100"
-                      ></div>
-                    </div>
-                    <button
-                      type="button"
-                      class="mt-5 w-full border border-neon/50 bg-neon/10 px-4 py-3 text-sm font-medium transition hover:bg-neon/20"
-                      (click)="abrirCadastroComandos(dispositivo.id)"
-                    >
-                      {{ dispositivo.comandosCadastrados.length === comandos.length ? 'Revisar códigos IR' : 'Cadastrar códigos IR' }}
-                    </button>
-                  } @else {
-                    <p class="mt-5 border border-cyan-300/15 bg-cyan-300/5 p-3 text-xs text-cyan-100/70">
-                      ID salvo para a próxima etapa de configuração dos comandos.
-                    </p>
-                  }
+                  <div class="mt-5 h-1.5 overflow-hidden bg-white/10">
+                    <div
+                      class="h-full bg-gradient-to-r from-cyan-300 to-neon transition-all"
+                      [style.width.%]="dispositivo.comandosCadastrados.length / comandosPara(dispositivo.tipo).length * 100"
+                    ></div>
+                  </div>
+                  <button
+                    type="button"
+                    class="mt-5 w-full border border-neon/50 bg-neon/10 px-4 py-3 text-sm font-medium transition hover:bg-neon/20"
+                    (click)="abrirCadastroComandos(dispositivo.id)"
+                  >
+                    {{ dispositivo.comandosCadastrados.length === comandosPara(dispositivo.tipo).length ? 'Revisar códigos IR' : 'Cadastrar códigos IR' }}
+                  </button>
                 </article>
               }
             </div>
@@ -165,7 +160,7 @@ import { DispositivosIrService } from '../../services/dispositivos-ir';
 
         <p class="mt-8 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
           <span class="text-neon" aria-hidden="true">ⓘ</span>
-          O dispositivo será cadastrado no backend. A captura dos códigos IR será configurada na próxima etapa.
+          Os códigos são aprendidos pelo receptor IR e confirmados pelo status da sessão.
         </p>
       </div>
 
@@ -232,37 +227,46 @@ import { DispositivosIrService } from '../../services/dispositivos-ir';
                 Códigos de {{ dispositivo.nome }}
               </h2>
               <p class="mt-2 text-sm leading-relaxed text-slate-400">
-                Na integração real, a JOI pedirá para apontar o controle para o receptor conectado à ESP32.
-                Por enquanto, use “Simular leitura” para experimentar a interface.
+                Selecione uma ação e aponte o controle para o receptor IR. O status será atualizado enquanto o aprendizado estiver em andamento.
               </p>
 
               <div class="mt-5 space-y-3">
-                @for (comando of comandos; track comando.id) {
+                @for (comando of comandosPara(dispositivo.tipo); track comando.id) {
                   <div class="flex items-center justify-between gap-3 border border-neon/15 bg-neon/[.05] p-3">
                     <div>
                       <p class="text-sm font-medium text-white">{{ comando.rotulo }}</p>
                       @if (dispositivo.comandosCadastrados.includes(comando.id)) {
-                        <p class="mt-1 text-xs text-emerald-300">Código simulado cadastrado</p>
+                        <p class="mt-1 text-xs text-emerald-300">Código IR aprendido</p>
+                      } @else if (estadoComando(dispositivo.id, comando.id); as estado) {
+                        <p class="mt-1 text-xs" [class]="estado.status === 'COMPLETED' ? 'text-emerald-300' : estado.status === 'FAILED' || estado.status === 'CANCELLED' || estado.status === 'EXPIRED' || estado.error ? 'text-rose-300' : 'text-cyan-200'" role="status">
+                          {{ rotuloStatus(estado.status) }}
+                        </p>
+                        @if (estado.message) {
+                          <p class="mt-1 text-xs text-slate-400">{{ estado.message }}</p>
+                        }
+                        @if (estado.error) {
+                          <p class="mt-1 text-xs text-rose-300" role="alert">{{ estado.error }}</p>
+                        }
                       } @else {
-                        <p class="mt-1 text-xs text-slate-500">Aguardando cadastro</p>
+                        <p class="mt-1 text-xs text-slate-500">Aguardando aprendizado</p>
                       }
                     </div>
                     <button
                       type="button"
                       class="shrink-0 border px-3 py-2 text-xs transition"
                       [class]="dispositivo.comandosCadastrados.includes(comando.id) ? 'border-emerald-400/30 text-emerald-200' : 'border-neon/40 bg-neon/10 text-white hover:bg-neon/20'"
-                      [disabled]="dispositivo.comandosCadastrados.includes(comando.id)"
-                      (click)="simularLeitura(dispositivo.id, comando.id)"
+                      [disabled]="dispositivo.comandosCadastrados.includes(comando.id) || aprendizadoEmAndamento(dispositivo.id)"
+                      (click)="iniciarAprendizado(dispositivo.id, comando.id)"
                     >
-                      {{ dispositivo.comandosCadastrados.includes(comando.id) ? 'Concluído ✓' : 'Simular leitura' }}
+                      {{ rotuloBotaoAprendizado(dispositivo.id, comando.id) }}
                     </button>
                   </div>
                 }
               </div>
 
-              @if (dispositivo.comandosCadastrados.length === comandos.length) {
+              @if (dispositivo.comandosCadastrados.length === comandosPara(dispositivo.tipo).length) {
                 <p class="mt-5 border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-emerald-200" role="status">
-                  Todos os comandos foram simulados. Seu dispositivo está pronto para a próxima etapa!
+                  Todos os códigos IR foram aprendidos. Seu dispositivo está pronto para a próxima etapa!
                 </p>
               }
 
@@ -282,7 +286,7 @@ export class DispositivosIrComponent implements OnInit {
   private readonly service = inject(DispositivosIrService);
 
   readonly dispositivos = this.service.dispositivos;
-  readonly comandos = COMANDOS_AR_CONDICIONADO;
+  readonly aprendizados = this.service.aprendizados;
   readonly tiposDispositivo = TIPOS_DISPOSITIVO_IR;
   readonly dialogoNomeAberto = signal(false);
   readonly dialogoComandosAberto = signal(false);
@@ -372,13 +376,85 @@ export class DispositivosIrComponent implements OnInit {
     this.idDispositivoSelecionado.set(null);
   }
 
-  simularLeitura(dispositivoId: number, comandoId: ComandoArCondicionadoId): void {
-    this.service.cadastrarComando(dispositivoId, comandoId);
+  comandosPara(tipo: TipoDispositivoIr): readonly ComandoDispositivoIr[] {
+    return COMANDOS_DISPOSITIVO_IR[tipo];
   }
 
-  private registrarFalhaApi(operacao: string, erro: unknown): void {
+  estadoComando(
+    dispositivoId: number,
+    action: AcaoDispositivoIr,
+  ): EstadoAprendizadoIr | undefined {
+    const estado = this.aprendizados()[dispositivoId];
+    return estado?.action === action ? estado : undefined;
+  }
+
+  aprendizadoEmAndamento(dispositivoId: number): boolean {
+    return this.aprendizados()[dispositivoId]?.isPolling ?? false;
+  }
+
+  rotuloBotaoAprendizado(dispositivoId: number, action: AcaoDispositivoIr): string {
+    if (this.dispositivos().find((dispositivo) => dispositivo.id === dispositivoId)
+      ?.comandosCadastrados.includes(action)) {
+      return 'Concluído ✓';
+    }
+
+    if (this.aprendizadoEmAndamento(dispositivoId)) return 'Aguardando…';
+
+    const estado = this.estadoComando(dispositivoId, action);
+    if (
+      estado?.error ||
+      estado?.status === 'FAILED' ||
+      estado?.status === 'CANCELLED' ||
+      estado?.status === 'EXPIRED'
+    ) {
+      return 'Tentar novamente';
+    }
+
+    return 'Iniciar aprendizado';
+  }
+
+  rotuloStatus(status: StatusAprendizadoIr | null): string {
+    switch (status) {
+      case 'PENDING':
+        return 'Solicitação pendente.';
+      case 'LISTENING':
+        return 'Aponte o controle para o receptor IR.';
+      case 'COMPLETED':
+        return 'Aprendizado concluído.';
+      case 'FAILED':
+        return 'O aprendizado falhou.';
+      case 'CANCELLED':
+        return 'O aprendizado foi cancelado.';
+      case 'EXPIRED':
+        return 'A sessão de aprendizado expirou.';
+      default:
+        return 'Solicitando aprendizado…';
+    }
+  }
+
+  iniciarAprendizado(dispositivoId: number, action: AcaoDispositivoIr): void {
+    this.service.iniciarAprendizado(dispositivoId, action).subscribe({
+      error: (erro: unknown) => {
+        const sessionId = this.aprendizados()[dispositivoId]?.sessionId;
+        const endpoint = sessionId
+          ? `${URL_API}/api/v1/ir-learning/${sessionId}`
+          : `${URL_API}/api/v1/devices/${dispositivoId}/ir-learning`;
+        this.registrarFalhaApi(
+          'acompanhar o aprendizado IR',
+          erro,
+          endpoint,
+        );
+      },
+    });
+  }
+
+  private registrarFalhaApi(
+    operacao: string,
+    erro: unknown,
+    endpoint = `${URL_API}/api/v1/devices/1`,
+  ): void {
     console.error(`Falha ao ${operacao} no backend.`, {
-      endpoint: `${URL_API}/api/v1/devices/1`,
+      endpoint,
       status: erro instanceof HttpErrorResponse ? erro.status : undefined,
       statusText: erro instanceof HttpErrorResponse ? erro.statusText : undefined,
       message:

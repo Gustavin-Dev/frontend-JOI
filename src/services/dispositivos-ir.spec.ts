@@ -1,17 +1,39 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of, tap } from 'rxjs';
+import { firstValueFrom, lastValueFrom, of, tap } from 'rxjs';
 import { vi } from 'vitest';
 import {
-  COMANDOS_AR_CONDICIONADO,
+  AcaoDispositivoIr,
+  AprendizadoIrRespostaDto,
   DispositivoIrCriarDto,
   DispositivoIrRespostaDto,
+  StatusAprendizadoIr,
 } from '../modelos/dispositivo-ir';
 import { JoiApiService } from './joi-api';
 import { DispositivosIrService } from './dispositivos-ir';
 
+const respostaAprendizado = (
+  deviceId: number,
+  action: AcaoDispositivoIr,
+  status: StatusAprendizadoIr,
+  sessionId = 'session-123',
+): AprendizadoIrRespostaDto => ({
+  sessionId,
+  deviceId,
+  action,
+  status,
+  signalId: null,
+  message: `Status ${status}`,
+});
+
 describe('DispositivosIrService', () => {
   let service: DispositivosIrService;
-  let api: Pick<JoiApiService, 'criarDispositivoIr' | 'listarDispositivosIr'>;
+  let api: Pick<
+    JoiApiService,
+    | 'criarDispositivoIr'
+    | 'listarDispositivosIr'
+    | 'iniciarAprendizadoIr'
+    | 'consultarAprendizadoIr'
+  >;
   let respostas: DispositivoIrRespostaDto[];
 
   beforeEach(() => {
@@ -22,9 +44,15 @@ describe('DispositivosIrService', () => {
           tap((resposta) => respostas.push(resposta)),
         ),
       listarDispositivosIr: () => of(respostas),
+      iniciarAprendizadoIr: (deviceId, dados) =>
+        of(respostaAprendizado(deviceId, dados.action, 'PENDING')),
+      consultarAprendizadoIr: (sessionId) =>
+        of(respostaAprendizado(21, 'turn_on', 'COMPLETED', sessionId)),
     };
     vi.spyOn(api, 'criarDispositivoIr');
     vi.spyOn(api, 'listarDispositivosIr');
+    vi.spyOn(api, 'iniciarAprendizadoIr');
+    vi.spyOn(api, 'consultarAprendizadoIr');
     TestBed.configureTestingModule({
       providers: [
         DispositivosIrService,
@@ -34,7 +62,10 @@ describe('DispositivosIrService', () => {
     service = TestBed.inject(DispositivosIrService);
   });
 
-  afterEach(() => TestBed.resetTestingModule());
+  afterEach(() => {
+    vi.useRealTimers();
+    TestBed.resetTestingModule();
+  });
 
   it.each([
     ['ar-condicionado', 'AC', 'Ar do quarto'],
@@ -69,16 +100,56 @@ describe('DispositivosIrService', () => {
     },
   );
 
-  it('registers each simulated command only once', async () => {
-    await firstValueFrom(
-      service.cadastrarDispositivo('Ar da sala', 'ar-condicionado'),
-    );
+  it('polls the session and registers the action only after COMPLETED', async () => {
+    vi.useFakeTimers();
+    await firstValueFrom(service.cadastrarDispositivo('Ar do quarto', 'ar-condicionado'));
     const [device] = await firstValueFrom(service.listarDispositivos());
-    const command = COMANDOS_AR_CONDICIONADO[0].id;
+    const statuses: StatusAprendizadoIr[] = ['PENDING', 'LISTENING', 'COMPLETED'];
 
-    service.cadastrarComando(device.id, command);
-    service.cadastrarComando(device.id, command);
+    vi.spyOn(api, 'consultarAprendizadoIr').mockImplementation((sessionId) => {
+      const status = statuses.shift() ?? 'COMPLETED';
+      return of(respostaAprendizado(device.id, 'turn_on', status, sessionId));
+    });
 
-    expect(service.dispositivos()[0].comandosCadastrados).toEqual([command]);
+    const aprendizado = lastValueFrom(
+      service.iniciarAprendizado(device.id, 'turn_on'),
+    );
+    await vi.advanceTimersByTimeAsync(4000);
+    const resultado = await aprendizado;
+
+    expect(api.iniciarAprendizadoIr).toHaveBeenCalledWith(device.id, {
+      action: 'turn_on',
+    });
+    expect(api.consultarAprendizadoIr).toHaveBeenCalledTimes(3);
+    expect(resultado.status).toBe('COMPLETED');
+    expect(service.dispositivos()[0].comandosCadastrados).toEqual(['turn_on']);
+    expect(service.aprendizados()[device.id]).toMatchObject({
+      sessionId: 'session-123',
+      status: 'COMPLETED',
+      isPolling: false,
+    });
+  });
+
+  it('does not register an action when the learning session fails', async () => {
+    vi.useFakeTimers();
+    await firstValueFrom(service.cadastrarDispositivo('Ar do quarto', 'ar-condicionado'));
+    const [device] = await firstValueFrom(service.listarDispositivos());
+    vi.spyOn(api, 'consultarAprendizadoIr').mockReturnValue(
+      of(respostaAprendizado(device.id, 'turn_on', 'FAILED')),
+    );
+
+    const aprendizado = lastValueFrom(
+      service.iniciarAprendizado(device.id, 'turn_on'),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const resultado = await aprendizado;
+
+    expect(resultado.status).toBe('FAILED');
+    expect(service.dispositivos()[0].comandosCadastrados).toEqual([]);
+    expect(service.aprendizados()[device.id]).toMatchObject({
+      sessionId: 'session-123',
+      status: 'FAILED',
+      isPolling: false,
+    });
   });
 });
