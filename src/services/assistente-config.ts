@@ -1,6 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { timer } from 'rxjs';
 import { JoiCriarDto } from '../modelos/joi';
 import { NOME_PADRAO_JOI, URL_API } from '../config/ambiente';
 import { OPCOES_IDIOMA } from '../dados/opcoes-idioma';
@@ -20,8 +19,6 @@ export class AssistenteConfigService {
   readonly etapaAtual = signal(0);
   readonly idioma = signal(OPCOES_IDIOMA[0].valor);
   readonly personalidade = signal(OPCOES_PERSONALIDADE[0].valor);
-  readonly modoConexao = signal<'real' | 'simulada'>('simulada');
-
   /** Andamento do envio ao backend (mostrado na etapa de resumo). */
   readonly estadoCriacao = signal<'ocioso' | 'enviando' | 'sucesso' | 'erro'>('ocioso');
 
@@ -43,11 +40,6 @@ export class AssistenteConfigService {
   criarJoi() {
     if (this.estadoCriacao() === 'enviando') return;
     this.estadoCriacao.set('enviando');
-
-    if (this.modoConexao() === 'simulada') {
-      timer(800).subscribe(() => this.estadoCriacao.set('sucesso'));
-      return;
-    }
 
     // Chamada real do backend: POST /api/v1/JOI (implementada em JoiApiService).
     this.api.criarJoi(this.payload()).subscribe({

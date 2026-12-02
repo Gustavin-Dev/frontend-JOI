@@ -66,7 +66,6 @@ import { DispositivosIrService } from '../../services/dispositivos-ir';
                     <div class="min-w-0 flex-1">
                       <p class="font-display text-xl font-semibold">{{ dispositivo.nome }}</p>
                       <p class="mt-1 text-sm text-slate-400">{{ rotuloTipo(dispositivo.tipo) }}</p>
-                      <p class="mt-2 text-xs text-slate-500">ID do dispositivo: {{ dispositivo.id }}</p>
                       <p class="mt-3 text-xs text-cyan-200">
                         {{ dispositivo.comandosCadastrados.length }} de {{ comandosPara(dispositivo.tipo).length }} comandos aprendidos
                       </p>

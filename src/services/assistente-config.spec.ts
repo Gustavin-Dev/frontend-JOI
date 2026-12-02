@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { JoiApiService } from './joi-api';
 import { AssistenteConfigService } from './assistente-config';
@@ -12,21 +12,23 @@ describe('AssistenteConfigService', () => {
     TestBed.resetTestingModule();
   });
 
-  it('simulates JOI creation without calling the backend', async () => {
-    vi.useFakeTimers();
-    const api = { criarJoi: vi.fn() };
+  it('creates the JOI through the backend with the selected configuration', () => {
+    const api = { criarJoi: vi.fn(() => of({ id: 'joi-1' })) };
     TestBed.configureTestingModule({
       providers: [{ provide: JoiApiService, useValue: api }],
     });
     const service = TestBed.inject(AssistenteConfigService);
+    service.idioma.set('en');
+    service.personalidade.set('JARVIS');
 
     service.criarJoi();
-    expect(service.estadoCriacao()).toBe('enviando');
 
-    await vi.advanceTimersByTimeAsync(800);
-
+    expect(api.criarJoi).toHaveBeenCalledWith({
+      name: expect.any(String),
+      language: 'en',
+      personality: 'JARVIS',
+    });
     expect(service.estadoCriacao()).toBe('sucesso');
-    expect(api.criarJoi).not.toHaveBeenCalled();
   });
 
   it('logs backend error details and marks JOI creation as failed', () => {
@@ -41,7 +43,6 @@ describe('AssistenteConfigService', () => {
       providers: [{ provide: JoiApiService, useValue: api }],
     });
     const service = TestBed.inject(AssistenteConfigService);
-    service.modoConexao.set('real');
 
     service.criarJoi();
 

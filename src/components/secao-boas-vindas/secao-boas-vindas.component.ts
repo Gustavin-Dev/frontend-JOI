@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ElementRef, inject, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { RolagemService } from '../../services/rolagem';
 import { PosicaoHologramaService } from '../../services/posicao-holograma';
 import { BotaoNeonComponent } from '../botao-neon/botao-neon.component';
@@ -11,11 +12,20 @@ import { BotaoNeonComponent } from '../botao-neon/botao-neon.component';
  */
 @Component({
   selector: 'app-secao-boas-vindas',
-  imports: [BotaoNeonComponent],
+  imports: [BotaoNeonComponent, RouterLink],
   template: `
     <section
       class="relative z-10 flex min-h-screen flex-col items-center px-6 pb-10 pt-[5vh] text-center"
     >
+      <nav class="absolute right-6 top-6 sm:right-10" aria-label="Navegação principal">
+        <a
+          routerLink="/sobre-nos"
+          class="inline-flex min-h-11 items-center border border-neon/40 px-4 text-sm text-violet-100 transition hover:border-neon hover:bg-neon/10"
+        >
+          Sobre nós
+        </a>
+      </nav>
+
       <h1 class="titulo font-display font-medium">Bem-vindo ao sistema JOI</h1>
 
       <!-- faixa do meio: fica vazia, só reserva o lugar do holograma -->

@@ -57,50 +57,16 @@ import { CabecalhoEtapaComponent } from '../cabecalho-etapa/cabecalho-etapa';
       </p>
     </div>
 
-    <fieldset class="mt-5 space-y-3">
-      <legend class="mb-3 text-sm font-medium text-white">Como deseja continuar?</legend>
-      <button
-        type="button"
-        class="w-full border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-70"
-        [class]="config.modoConexao() === 'simulada' ? 'border-neon bg-neon/10' : 'border-white/15 bg-void/30 hover:border-neon/50'"
-        [attr.aria-pressed]="config.modoConexao() === 'simulada'"
-        [disabled]="config.estadoCriacao() === 'enviando' || config.estadoCriacao() === 'sucesso'"
-        (click)="config.modoConexao.set('simulada')"
-      >
-        <span class="block text-sm font-medium text-white">Simular conexão</span>
-        <span class="mt-1 block text-xs text-slate-400">
-          Demonstra o fluxo sem enviar uma solicitação ao servidor.
-        </span>
-      </button>
-      <button
-        type="button"
-        class="w-full border px-4 py-3 text-left transition disabled:cursor-not-allowed disabled:opacity-70"
-        [class]="config.modoConexao() === 'real' ? 'border-neon bg-neon/10' : 'border-white/15 bg-void/30 hover:border-neon/50'"
-        [attr.aria-pressed]="config.modoConexao() === 'real'"
-        [disabled]="config.estadoCriacao() === 'enviando' || config.estadoCriacao() === 'sucesso'"
-        (click)="config.modoConexao.set('real')"
-      >
-        <span class="block text-sm font-medium text-white">Tentar conexão real</span>
-        <span class="mt-1 block text-xs text-slate-400">
-          Envia os dados para o backend configurado.
-        </span>
-      </button>
-    </fieldset>
-
     @switch (config.estadoCriacao()) {
       @case ('enviando') {
         <p class="mt-4 flex items-center gap-2 text-sm text-slate-300" role="status">
           <span class="h-2 w-2 animate-pulse rounded-full bg-neon"></span>
-          {{ config.modoConexao() === 'simulada' ? 'Simulando a criação da JOI...' : 'Conectando ao servidor...' }}
+          Conectando ao servidor...
         </p>
       }
       @case ('sucesso') {
         <p class="mt-4 text-sm text-emerald-300" role="status">
-          {{
-            config.modoConexao() === 'simulada'
-              ? 'Simulação concluída! A configuração visual está pronta.'
-              : 'Sua JOI foi criada. Está tudo pronto!'
-          }}
+          Sua JOI foi criada. Está tudo pronto!
         </p>
         <a
           routerLink="/home"
